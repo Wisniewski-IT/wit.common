@@ -1,0 +1,113 @@
+---
+# tasks file for wit.common
+
+#- name: Check if OS is supported by role
+#  ansible.builtin.fail:
+#    msg: "This role is only tested with Ubuntu version 20.x."
+#  when: not (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version'] == '20')
+
+#- name: Set timezone Europe/Berlin
+#  community.general.timezone:
+#    name: Europe/Berlin
+
+#- name: Enable arm64 architecture
+#  command: dpkg --add-architecture arm64
+#  when: ansible_facts['architecture'] == 'aarch64'
+
+#- name: disable amd64 architecture
+#  command: dpkg --remove-architecture amd64
+#  when: ansible_facts['architecture'] == 'aarch64'
+
+#- name: Ensure apt cache is up to date
+#  apt: update_cache=yes force_apt_get=yes cache_valid_time=43200
+#  when: ansible_facts['architecture'] == 'aarch64'
+
+
+# https://github.com/ANXS/hostname
+- name: update hostname system
+  hostname:
+    name: "{{ hostname }}"
+
+- name: update hostname file
+  copy:
+    content: "{{ hostname }}{{'\n'}}"
+    dest: /etc/hostname
+    owner: root
+    group: root
+    mode: 0644
+  when: ansible_facts['distribution']=="Ubuntu"
+
+- name: update hostname IPv4
+  lineinfile:
+    dest: /etc/hosts
+    regexp: "^127.0.0.1"
+    line: "127.0.0.1{{'\t'}}{{ hostname }}{{'\t'}}localhost"
+    state: present
+
+- name: update hostname IPv6
+  lineinfile:
+    dest: /etc/hosts
+    regexp: "^::1"
+    line: "::1{{'\t\t'}}{{ hostname }}{{'\t'}}localhost ip6-localhost ip6-loopback"
+    state: present
+
+- name: Set timezone to {{ timezone }}
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Ubuntu install basic packages
+  apt:
+    name: "{{ item }}"
+    state: present
+    update_cache: true
+  loop: "{{ common_basic_apt_packages_ubuntu }}"
+  when: ansible_facts['distribution']=="Ubuntu"
+
+- name: FreeBSD install basic packages
+  pkgng:
+    name:
+#      - mc
+      - nano
+#      - net-tools
+      - bash-completion
+      - curl
+      - wget
+      - htop
+    state: present
+  when: ansible_facts['distribution']=="FreeBSD"
+
+# https://www.codesandnotes.be/2020/01/13/generate-ssh-keys-using-ansible/
+# "{{ssh_key_filename}}"
+- name: generate SSH key id_rsa
+  openssh_keypair:
+    path: "~/.ssh/id_rsa"
+    type: rsa
+    size: 4096
+    state: present
+    force: no
+
+#- name: Install basic pip packages on Ubuntu
+#  ansible.builtin.pip:
+#    name: "{{ item }}"
+#  loop: "{{ common_basic_pip_packages_ubuntu }}"
+  # untested - not sure if these conditions actually work
+#  when: ansible_facts['distribution']=="Ubuntu" and common_basic_pip_packages_ubuntu | length > 0 and common_basic_apt_packages_ubuntu is contains('python3-pip')
+
+
+#- name: Upgrade all apt packages
+#  apt: upgrade=dist force_apt_get=yes
+
+#- name: Check if a reboot is needed
+#  register: reboot_required_file
+#  stat: path=/var/run/reboot-required get_checksum=false
+
+#- name: Reboot server required - rebooting
+#  reboot:
+#    msg: "Reboot initiatedy by Ansible"
+#    connect_timeout: 5
+#    reboot_timeout: 300
+#    pre_reboot_delay: 0
+#    post_reboot_delay: 30
+#    test_command: uptime
+#  when: reboot_required_file.stat.exists
+
