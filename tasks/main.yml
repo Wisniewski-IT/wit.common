@@ -66,9 +66,9 @@
 - name: FreeBSD install basic packages
   pkgng:
     name:
-#      - mc
+      - mc
       - nano
-#      - net-tools
+      - net-tools
       - bash-completion
       - curl
       - wget
