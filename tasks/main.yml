@@ -1,6 +1,11 @@
 ---
 # tasks file for wit.common
 
+- name: Import DNS hostip check from wit.dnstools
+  ansible.builtin.include_role:
+    name: wit.dnstools
+    tasks_from: checkhostip
+
 #- name: Check if OS is supported by role
 #  ansible.builtin.fail:
 #    msg: "This role is only tested with Ubuntu version 20.x."
