@@ -1,2 +1,12 @@
 ---
 # defaults file for wit.common
+
+common_basic_apt_packages_ubuntu:
+  - mc
+  - net-tools
+  - bash-completion
+  - curl
+  - wget
+  - htop
+
+common_apt_packages_ubuntu_additional:

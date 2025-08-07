@@ -60,7 +60,7 @@
   community.general.timezone:
     name: "{{ timezone }}"
 
-- name: Ubuntu install basic packages
+- name: Ubuntu install basic apt packages
   apt:
     name: "{{ item }}"
     state: present
@@ -68,7 +68,15 @@
   loop: "{{ common_basic_apt_packages_ubuntu }}"
   when: ansible_facts['distribution']=="Ubuntu"
 
-- name: FreeBSD install basic packages
+- name: Ubuntu install additional apt packages
+  apt:
+    name: "{{ item }}"
+    state: present
+    update_cache: true
+  loop: "{{ common_apt_packages_ubuntu_additional }}"
+  when: ansible_facts['distribution']=="Ubuntu"
+
+- name: FreeBSD install basic pkg packages
   pkgng:
     name:
       - mc
@@ -81,8 +89,11 @@
     state: present
   when: ansible_facts['distribution']=="FreeBSD"
 
-# https://www.codesandnotes.be/2020/01/13/generate-ssh-keys-using-ansible/
-# "{{ssh_key_filename}}"
+- name: check if SSH key id_rsa exists
+  stat:
+    path: "~/.ssh/id_rsa"
+  register: ssh_key_exists
+
 - name: generate SSH key id_rsa
   openssh_keypair:
     path: "~/.ssh/id_rsa"
@@ -90,29 +101,22 @@
     size: 4096
     state: present
     force: no
+  when: not ssh_key_exists.stat.exists
 
-#- name: Install basic pip packages on Ubuntu
-#  ansible.builtin.pip:
-#    name: "{{ item }}"
-#  loop: "{{ common_basic_pip_packages_ubuntu }}"
-  # untested - not sure if these conditions actually work
-#  when: ansible_facts['distribution']=="Ubuntu" and common_basic_pip_packages_ubuntu | length > 0 and common_basic_apt_packages_ubuntu is contains('python3-pip')
+- name: Upgrade all apt packages
+  apt: upgrade=dist force_apt_get=yes
 
+- name: Check if a reboot is needed
+  register: reboot_required_file
+  stat: path=/var/run/reboot-required get_checksum=false
 
-#- name: Upgrade all apt packages
-#  apt: upgrade=dist force_apt_get=yes
-
-#- name: Check if a reboot is needed
-#  register: reboot_required_file
-#  stat: path=/var/run/reboot-required get_checksum=false
-
-#- name: Reboot server required - rebooting
-#  reboot:
-#    msg: "Reboot initiatedy by Ansible"
-#    connect_timeout: 5
-#    reboot_timeout: 300
-#    pre_reboot_delay: 0
-#    post_reboot_delay: 30
-#    test_command: uptime
-#  when: reboot_required_file.stat.exists
+- name: Reboot server required - rebooting
+  reboot:
+    msg: "Reboot initiatedy by Ansible"
+    connect_timeout: 5
+    reboot_timeout: 300
+    pre_reboot_delay: 0
+    post_reboot_delay: 30
+    test_command: uptime
+  when: reboot_required_file.stat.exists
 
