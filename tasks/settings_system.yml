@@ -1,0 +1,43 @@
+---
+#- name: Enable arm64 architecture
+#  command: dpkg --add-architecture arm64
+#  when: ansible_facts['architecture'] == 'aarch64'
+
+#- name: disable amd64 architecture
+#  command: dpkg --remove-architecture amd64
+#  when: ansible_facts['architecture'] == 'aarch64'
+
+#- name: Ensure apt cache is up to date
+#  apt: update_cache=yes force_apt_get=yes cache_valid_time=43200
+#  when: ansible_facts['architecture'] == 'aarch64'
+
+- name: update hostname system
+  hostname:
+    name: "{{ hostname }}"
+
+- name: update hostname file
+  copy:
+    content: "{{ hostname }}{{'\n'}}"
+    dest: /etc/hostname
+    owner: root
+    group: root
+    mode: 0644
+  when: ansible_facts['distribution']=="Ubuntu"
+
+- name: update hostname IPv4
+  lineinfile:
+    dest: /etc/hosts
+    regexp: "^127.0.0.1"
+    line: "127.0.0.1{{'\t'}}{{ hostname }}{{'\t'}}localhost"
+    state: present
+
+- name: update hostname IPv6
+  lineinfile:
+    dest: /etc/hosts
+    regexp: "^::1"
+    line: "::1{{'\t\t'}}{{ hostname }}{{'\t'}}localhost ip6-localhost ip6-loopback"
+    state: present
+
+- name: Set timezone to {{ timezone }}
+  community.general.timezone:
+    name: "{{ timezone }}"

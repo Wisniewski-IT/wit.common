@@ -1,0 +1,9 @@
+---
+
+- name: "Add cronjob: power off"
+  ansible.builtin.cron:
+    name: "poweroff"
+    minute: "{{ cron_power_down_minute }}"
+    hour: "{{ cron_power_down_hour }}"
+    job: "poweroff"
+  when: cron_power_down | bool

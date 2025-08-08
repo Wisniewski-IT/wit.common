@@ -2,7 +2,6 @@
 # defaults file for wit.common
 
 common_basic_apt_packages_ubuntu:
-  - mc
   - net-tools
   - bash-completion
   - curl
@@ -10,10 +9,22 @@ common_basic_apt_packages_ubuntu:
   - htop
 
 common_apt_packages_ubuntu_additional:
+  - mc
 
 # Python and pip installation
 install_python_pip: false
 python_pip_package: python3-pip
+python_pip_version: "23.1.0"
 
 # Ansible installation
 install_ansible: false
+
+# settings_system
+timezone: "Europe/Berlin"
+
+## cronjobs
+
+# Power down cron job
+cron_power_down: false
+cron_power_down_minute: "0"
+cron_power_down_hour: "23"
