@@ -103,6 +103,16 @@
     force: no
   when: not ssh_key_exists.stat.exists
 
+- name: Install Python and pip
+  include_role:
+    name: wit.python
+  when: install_python_pip | bool
+
+- name: Install ansible
+  ansible.builtin.apt:
+    name: ansible
+    state: present
+
 - name: Upgrade all apt packages
   apt: upgrade=dist force_apt_get=yes
 

@@ -10,3 +10,10 @@ common_basic_apt_packages_ubuntu:
   - htop
 
 common_apt_packages_ubuntu_additional:
+
+# Python and pip installation
+install_python_pip: false
+python_pip_package: python3-pip
+
+# Ansible installation
+install_ansible: false
