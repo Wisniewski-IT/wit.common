@@ -16,30 +16,19 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Python dependencies (pinned or fallback)
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          # Try pinned requirements first (if file has pins)
+          # Install pinned deps (if empty, no-op)
           pip install -r ci/requirements.txt || true
-          # Ensure molecule is available even if requirements.txt is empty
-          python - <<'PY'
-          import importlib, sys
-          try:
-              importlib.import_module('molecule')
-              print('molecule already installed from requirements.txt')
-          except Exception:
-              print('molecule not found, installing fallback set...')
-              import subprocess
-              pkgs = [
-                  'ansible-core>=2.18',
-                  'molecule>=6',
-                  'molecule-plugins[docker]',
-                  'docker',
-                  'ansible-lint',
-                  'yamllint',
-              ]
-              subprocess.check_call([sys.executable, '-m', 'pip', 'install', *pkgs])
-          PY
+          # Ensure required tools are present (respects pins already installed)
+          pip install --upgrade \
+            "ansible-core>=2.18" \
+            "molecule>=6" \
+            "molecule-plugins[docker]" \
+            docker \
+            ansible-lint \
+            yamllint
 
       - name: Install scenario collections
         run: |
@@ -52,6 +41,6 @@ jobs:
           ALLOW_BROKEN_CONDITIONALS: "true"
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          python -m molecule --version
+          molecule --version
           ansible --version
-          python -m molecule test
+          molecule test
