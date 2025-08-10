@@ -1,6 +1,9 @@
 ---
 dependency:
   name: galaxy
+  options:
+    requirements-file: collections/requirements.yml
+    force: true
 driver:
   name: docker
 platforms:
@@ -14,6 +17,8 @@ provisioner:
   env:
     ALLOW_BROKEN_CONDITIONALS: true
     ANSIBLE_ROLES_PATH: "../../../:/usr/share/ansible/roles:/etc/ansible/roles:/root/.ansible/roles"
+    ANSIBLE_DEPRECATION_WARNINGS: "true"
+    ANSIBLE_CONFIG: "${MOLECULE_SCENARIO_DIRECTORY}/ansible.cfg"
 verifier:
   name: ansible
 lint: |
