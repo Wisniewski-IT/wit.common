@@ -1,0 +1,8 @@
+# Pin exact versions here to align CI with local environment
+# Example (uncomment and set your known-good versions):
+# ansible-core==2.19.0
+# molecule==6.0.3
+# molecule-plugins[docker]==24.6.0
+# docker==7.0.0
+# ansible-lint==24.2.0
+# yamllint==1.35.1
