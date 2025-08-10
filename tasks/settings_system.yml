@@ -40,6 +40,21 @@
     state: present
     unsafe_writes: true
 
+- name: Ensure tzdata is installed (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name: tzdata
+    state: present
+    update_cache: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Ensure tzdata is installed (RHEL/CentOS/Fedora)
+  ansible.builtin.package:
+    name: tzdata
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
+
 - name: Set timezone to {{ timezone }}
   community.general.timezone:
     name: "{{ timezone }}"
