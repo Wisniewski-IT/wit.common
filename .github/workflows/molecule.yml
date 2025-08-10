@@ -39,6 +39,12 @@ jobs:
           docker --version
           docker info
 
+      - name: Pre-pull Molecule base image (with retry)
+        run: |
+          for i in 1 2 3; do
+            docker pull geerlingguy/docker-ubuntu2204-ansible:latest && break || sleep 10
+          done
+
       - name: Run Molecule tests
         env:
           PY_COLORS: "1"
