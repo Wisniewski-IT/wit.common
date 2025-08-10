@@ -14,7 +14,7 @@ platforms:
 provisioner:
   name: ansible
   env:
-    ALLOW_BROKEN_CONDITIONALS: true
+    ANSIBLE_ALLOW_BROKEN_CONDITIONALS: "1"
     ANSIBLE_ROLES_PATH: "../../../:/usr/share/ansible/roles:/etc/ansible/roles:/root/.ansible/roles"
     ANSIBLE_DEPRECATION_WARNINGS: "true"
     ANSIBLE_CONFIG: "${MOLECULE_SCENARIO_DIRECTORY}/ansible.cfg"
