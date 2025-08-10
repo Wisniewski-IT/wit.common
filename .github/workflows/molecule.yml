@@ -34,11 +34,18 @@ jobs:
         run: |
           ansible-galaxy collection install -r molecule/default/collections/requirements.yml --force
 
+      - name: Docker diagnostics
+        run: |
+          docker --version
+          docker info
+
       - name: Run Molecule tests
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"
           ALLOW_BROKEN_CONDITIONALS: "true"
+          MOLECULE_DEBUG: "1"
+          ANSIBLE_VERBOSITY: "2"
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           molecule --version
