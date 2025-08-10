@@ -11,6 +11,11 @@ platforms:
     image: geerlingguy/docker-ubuntu2204-ansible:latest
     pre_build_image: true
     command: ""
+    privileged: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /run/lock
 provisioner:
   name: ansible
   env:
@@ -18,6 +23,11 @@ provisioner:
     ANSIBLE_ROLES_PATH: "../../../:/usr/share/ansible/roles:/etc/ansible/roles:/root/.ansible/roles"
     ANSIBLE_DEPRECATION_WARNINGS: "true"
     ANSIBLE_CONFIG: "${MOLECULE_SCENARIO_DIRECTORY}/ansible.cfg"
+  inventory:
+    group_vars:
+      all:
+        ansible_user: root
+        ansible_remote_tmp: /var/tmp/.ansible/tmp
 verifier:
   name: ansible
 lint: |
