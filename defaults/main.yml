@@ -7,14 +7,17 @@ common_basic_apt_packages_ubuntu:
   - curl
   - wget
   - htop
-
-common_apt_packages_ubuntu_additional:
-  - mc
+  - cron
 
 # Python and pip installation
 install_python_pip: false
 python_pip_package: python3-pip
 python_pip_version: "23.1.0"
+
+common_apt_packages_ubuntu_additional:
+  - mc
+
+common_pip_packages_additional: []
 
 # Ansible installation
 install_ansible: false

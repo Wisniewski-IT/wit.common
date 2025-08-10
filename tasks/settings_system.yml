@@ -30,6 +30,7 @@
     regexp: "^127.0.0.1"
     line: "127.0.0.1{{'\t'}}{{ hostname }}{{'\t'}}localhost"
     state: present
+    unsafe_writes: true
 
 - name: update hostname IPv6
   lineinfile:
@@ -37,6 +38,7 @@
     regexp: "^::1"
     line: "::1{{'\t\t'}}{{ hostname }}{{'\t'}}localhost ip6-localhost ip6-loopback"
     state: present
+    unsafe_writes: true
 
 - name: Set timezone to {{ timezone }}
   community.general.timezone:

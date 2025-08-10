@@ -1,7 +1,10 @@
 ---
 - name: Converge
   hosts: all
+  vars:
+    common_skip_dns_check: true
+    hostname: converge_test_host
   tasks:
-    - name: "Include wit.common"
+    - name: "Include role under test"
       include_role:
-        name: "wit.common"
+        name: "{{ role_name | default('wit.common') }}"

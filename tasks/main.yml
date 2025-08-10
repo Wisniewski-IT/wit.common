@@ -5,6 +5,7 @@
   ansible.builtin.include_role:
     name: wit.dnstools
     tasks_from: checkhostip
+  when: not (common_skip_dns_check | default(false))
 
 #- name: Check if OS is supported by role
 #  ansible.builtin.fail:
@@ -12,8 +13,6 @@
 #  when: not (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version'] == '20')
 
 - include_tasks: settings_system.yml
-
-
 
 - name: Ubuntu install basic apt packages
   apt:
@@ -30,6 +29,21 @@
     update_cache: true
   loop: "{{ common_apt_packages_ubuntu_additional }}"
   when: ansible_facts['distribution']=="Ubuntu"
+
+- name: Remove apt packages that will be installed via pip
+  apt:
+    name: "python3-{{ (item | regex_replace('([<>=!].*)$', '')) | regex_replace('-', '_') }}"
+    state: absent
+  loop: "{{ common_pip_packages_additional }}"
+  when: install_python_pip | bool and common_pip_packages_additional | length > 0 and ansible_facts['distribution']=="Ubuntu"
+
+- name: Install additional pip packages
+  pip:
+    name: "{{ item }}"
+    state: present
+    extra_args: "--break-system-packages --ignore-installed"
+  loop: "{{ common_pip_packages_additional }}"
+  when: install_python_pip | bool and common_pip_packages_additional | length > 0
 
 - name: FreeBSD install basic pkg packages
   pkgng:
@@ -48,6 +62,13 @@
   stat:
     path: "~/.ssh/id_rsa"
   register: ssh_key_exists
+
+- name: ensure ~/.ssh exists
+  file:
+    path: "~/.ssh"
+    state: directory
+    mode: '0700'
+  when: not ssh_key_exists.stat.exists
 
 - name: generate SSH key id_rsa
   openssh_keypair:

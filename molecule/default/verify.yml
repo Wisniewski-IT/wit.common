@@ -1,10 +1,61 @@
 ---
-# This is an example playbook to execute Ansible tests.
-
 - name: Verify
   hosts: all
-  gather_facts: false
   tasks:
-  - name: Example assertion
-    assert:
-      that: true
+    - name: Check if basic packages are installed
+      command: dpkg -s {{ item }}
+      register: package_check
+      changed_when: false
+      failed_when: false
+      loop:
+        - net-tools
+        - bash-completion
+        - curl
+        - wget
+        - htop
+
+    - name: Verify basic packages are installed
+      assert:
+        that:
+          - package_check.results[0].rc == 0
+          - package_check.results[1].rc == 0
+          - package_check.results[2].rc == 0
+          - package_check.results[3].rc == 0
+          - package_check.results[4].rc == 0
+        fail_msg: "Required basic packages are not installed"
+        success_msg: "All basic packages are installed"
+
+    - name: Check timezone via /etc/localtime symlink
+      stat:
+        path: /etc/localtime
+        follow: false
+      register: tz_localtime
+
+    - name: Read /etc/timezone if present
+      slurp:
+        path: /etc/timezone
+      register: tz_file
+      ignore_errors: true
+      failed_when: false
+
+    - name: Verify timezone is set correctly
+      assert:
+        that:
+          - "((tz_localtime.stat.islnk | default(false)) and ('/usr/share/zoneinfo/Europe/Berlin' in (tz_localtime.stat.lnk_source | default('')))) or (tz_file is defined and (tz_file.content | b64decode | trim) == 'Europe/Berlin')"
+        fail_msg: "Timezone is not set correctly"
+        success_msg: "Timezone is set correctly"
+
+    - name: Check if cron job exists when enabled
+      command: crontab -l
+      register: crontab_check
+      changed_when: false
+      failed_when: false
+      when: cron_power_down | default(false) | bool
+
+    - name: Verify cron job configuration when enabled
+      assert:
+        that:
+          - "'poweroff' in crontab_check.stdout"
+        fail_msg: "Power off cron job is not configured correctly"
+        success_msg: "Power off cron job is configured correctly"
+      when: cron_power_down | default(false) | bool

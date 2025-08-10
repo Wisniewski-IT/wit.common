@@ -1,0 +1,17 @@
+---
+- name: Prepare
+  hosts: all
+  vars:
+    hostname: "molecule-instance"
+    timezone: "Europe/Berlin"
+    cron_power_down: true
+    cron_power_down_minute: "0"
+    cron_power_down_hour: "23"
+  tasks:
+    - name: Set hostname for testing
+      ansible.builtin.set_fact:
+        hostname: "{{ hostname }}"
+        timezone: "{{ timezone }}"
+        cron_power_down: "{{ cron_power_down }}"
+        cron_power_down_minute: "{{ cron_power_down_minute }}"
+        cron_power_down_hour: "{{ cron_power_down_hour }}"
