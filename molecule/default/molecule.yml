@@ -28,6 +28,7 @@ provisioner:
   inventory:
     group_vars:
       all:
+        ansible_connection: docker
         ansible_user: root
         ansible_remote_tmp: /tmp/.ansible/tmp
 verifier:
