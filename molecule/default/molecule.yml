@@ -10,7 +10,7 @@ platforms:
   - name: instance
     image: geerlingguy/docker-ubuntu2204-ansible:latest
     pre_build_image: true
-    command: ""
+    command: "/bin/sleep infinity"
     user: root
     privileged: true
     tmpfs:
