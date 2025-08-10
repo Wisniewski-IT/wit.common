@@ -51,6 +51,7 @@ jobs:
           ANSIBLE_FORCE_COLOR: "1"
           ALLOW_BROKEN_CONDITIONALS: "true"
         run: |
-          molecule --version
+          export PATH="$HOME/.local/bin:$PATH"
+          python -m molecule --version
           ansible --version
-          molecule test
+          python -m molecule test
