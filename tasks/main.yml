@@ -41,9 +41,30 @@
   pip:
     name: "{{ item }}"
     state: present
-    extra_args: "--break-system-packages --ignore-installed"
+    extra_args: "--break-system-packages"
   loop: "{{ common_pip_packages_additional }}"
   when: install_python_pip | bool and common_pip_packages_additional | length > 0
+
+- name: Check current resolv.conf
+  ansible.builtin.stat:
+    path: /etc/resolv.conf
+  register: resolv_conf_stat
+  when: (common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0
+
+- name: Remove resolv.conf symlink if present
+  ansible.builtin.file:
+    path: /etc/resolv.conf
+    state: absent
+  when: ((common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0) and (resolv_conf_stat.stat.islnk | default(false))
+
+- name: Deploy resolv.conf with configured DNS servers
+  ansible.builtin.template:
+    src: resolv.conf.j2
+    dest: /etc/resolv.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: (common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0
 
 - name: FreeBSD install basic pkg packages
   pkgng:
