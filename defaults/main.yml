@@ -8,6 +8,7 @@ common_basic_apt_packages_ubuntu:
   - wget
   - htop
   - cron
+  - dnsutils
 
 # Python and pip installation
 install_python_pip: false
@@ -31,3 +32,10 @@ timezone: "Europe/Berlin"
 cron_power_down: false
 cron_power_down_minute: "0"
 cron_power_down_hour: "23"
+
+# DNS/resolver management
+common_dns_servers:
+  - 127.0.0.1
+  - 8.8.8.8
+common_resolv_options:
+  - trust-ad
