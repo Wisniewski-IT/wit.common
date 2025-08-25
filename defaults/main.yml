@@ -10,6 +10,12 @@ common_basic_apt_packages_ubuntu:
   - cron
   - dnsutils
 
+# manage DNS/resolver handling, mainly for LAN and testing environments
+common_manage_resolv_conf: false
+common_dns_servers: [] #example: #  - 8.8.8.8
+common_resolv_options:
+  - trust-ad
+
 # Python and pip installation
 install_python_pip: false
 python_pip_package: python3-pip
@@ -32,10 +38,3 @@ timezone: "Europe/Berlin"
 cron_power_down: false
 cron_power_down_minute: "0"
 cron_power_down_hour: "23"
-
-# DNS/resolver management
-common_dns_servers:
-  - 127.0.0.1
-  - 8.8.8.8
-common_resolv_options:
-  - trust-ad

@@ -64,6 +64,7 @@
     owner: root
     group: root
     mode: "0644"
+    unsafe_writes: true
   when: (common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0
 
 - name: FreeBSD tasks
