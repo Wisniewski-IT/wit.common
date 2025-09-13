@@ -40,6 +40,16 @@
     state: present
     unsafe_writes: true
 
+- name: Allow apt release info label changes (Debian/Ubuntu)
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/99allow-releaseinfo-change
+    content: |
+      Acquire::AllowReleaseInfoChange::Label "true";
+    owner: root
+    group: root
+    mode: '0644'
+  when: ansible_facts['os_family'] == 'Debian'
+
 - name: Ensure tzdata is installed (Debian/Ubuntu)
   ansible.builtin.apt:
     name: tzdata
