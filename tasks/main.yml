@@ -20,62 +20,17 @@
 
 - include_tasks: settings_system.yml
 
-- name: Ubuntu/Pop!_OS install basic apt packages
-  apt:
-    name: "{{ item }}"
-    state: present
-    update_cache: true
-  loop: "{{ common_basic_apt_packages_ubuntu }}"
+- include_tasks: packages_apt.yml
   when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS']
 
-- name: Ubuntu install additional apt packages
-  apt:
-    name: "{{ item }}"
-    state: present
-    update_cache: true
-  loop: "{{ common_apt_packages_ubuntu_additional }}"
-  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS']
+- include_tasks: packages_pgkgng.yml #TODO
+  when: ansible_facts['os_family'] in ['FreeBSD']
 
-- name: Remove apt packages that will be installed via pip
-  apt:
-    name: "python3-{{ (item | regex_replace('([<>=!].*)$', '')) | regex_replace('-', '_') }}"
-    state: absent
-  loop: "{{ common_pip_packages_additional }}"
-  when: install_python_pip | bool and common_pip_packages_additional | length > 0 and ansible_facts['distribution']=="Ubuntu"
+- include_tasks: packages_pip.yml
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS'] and install_python_pip | bool
 
-- name: Install additional pip packages
-  pip:
-    name: "{{ item }}"
-    state: present
-    extra_args: "--break-system-packages"
-  loop: "{{ common_pip_packages_additional }}"
-  when: install_python_pip | bool and common_pip_packages_additional | length > 0
-
-- name: Check current resolv.conf
-  ansible.builtin.stat:
-    path: /etc/resolv.conf
-  register: resolv_conf_stat
-  when: (common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0
-
-- name: Remove resolv.conf symlink if present
-  ansible.builtin.file:
-    path: /etc/resolv.conf
-    state: absent
-  when: ((common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0) and (resolv_conf_stat.stat.islnk | default(false))
-
-- name: Deploy resolv.conf with configured DNS servers
-  ansible.builtin.template:
-    src: resolv.conf.j2
-    dest: /etc/resolv.conf
-    owner: root
-    group: root
-    mode: "0644"
-    unsafe_writes: true
-  when: (common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0
-
-- name: FreeBSD tasks
-  ansible.builtin.include_tasks: freebsd.yml
-  when: ansible_facts['os_family'] | default('') == 'FreeBSD'
+- include_tasks: dns_basics_unix.yml
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS'] and ((common_manage_resolv_conf | default(false)) | bool or (common_dns_servers | default([])) | length > 0)
 
 - name: check if SSH key id_rsa exists
   stat:
@@ -98,28 +53,21 @@
     force: no
   when: not ssh_key_exists.stat.exists
 
-- name: Install Python and pip
-  include_role:
-    name: wit.python
-  when: install_python_pip | bool
-
 - name: Install ansible
   ansible.builtin.apt:
     name: ansible
     state: present
   when: install_ansible | bool
 
-- name: Upgrade all apt packages
-  apt: upgrade=dist force_apt_get=yes
-
-- include_tasks: cronjobs.yml
+- include_tasks: cronjobs_vixie.yml
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS'] and install_python_pip | bool
 
 - name: Check if a reboot is needed
   register: reboot_required_file
-  stat: path=/var/run/reboot-required get_checksum=false
+  ansible.builtin.stat: path=/var/run/reboot-required get_checksum=false
 
 - name: Reboot server if required
-  reboot:
+  ansible.builtin.reboot:
     msg: "Reboot initiatedy by Ansible"
     connect_timeout: 5
     reboot_timeout: 300
@@ -127,4 +75,3 @@
     post_reboot_delay: 30
     test_command: uptime
   when: reboot_required_file.stat.exists
-

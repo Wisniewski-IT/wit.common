@@ -1,0 +1,28 @@
+---
+# Debian/Ubuntu APT package installation tasks
+
+- name: Ubuntu/Pop!_OS install basic apt packages
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: present
+    update_cache: true
+  loop: "{{ common_basic_apt_packages_ubuntu }}"
+  tags:
+    - install
+
+- name: Ubuntu install additional apt packages
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: present
+    update_cache: true
+  loop: "{{ common_apt_packages_ubuntu_additional }}"
+  tags:
+    - install
+
+- name: Upgrade all apt packages
+  ansible.builtin.apt:
+    upgrade: dist
+    force_apt_get: true
+  tags:
+    - upgrade
+    - update

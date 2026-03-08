@@ -1,0 +1,22 @@
+---
+# Python pip package installation tasks
+
+- name: Install Python and pip
+  include_role:
+    name: wit.python
+  when: install_python_pip | bool
+
+- name: Remove apt packages that will be installed via pip
+  ansible.builtin.apt:
+    name: "python3-{{ (item | regex_replace('([<>=!].*)$', '')) | regex_replace('-', '_') }}"
+    state: absent
+  loop: "{{ common_pip_packages_additional }}"
+  when: install_python_pip | bool and common_pip_packages_additional | length > 0
+
+- name: Install additional pip packages
+  ansible.builtin.pip:
+    name: "{{ item }}"
+    state: present
+    extra_args: "--break-system-packages"
+  loop: "{{ common_pip_packages_additional }}"
+  when: install_python_pip | bool and common_pip_packages_additional | length > 0

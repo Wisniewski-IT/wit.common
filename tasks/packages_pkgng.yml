@@ -4,10 +4,6 @@
   community.general.pkgng:
     name:
       - mc
-      - nano
-      - net-tools
-      - bash-completion
-      - curl
-      - wget
-      - htop
     state: present
+
+# TODO
