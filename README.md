@@ -4,7 +4,23 @@ A brief description of the role goes here.
 
 ## Requirements
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+TODO: Add requirements
+
+### Supported Distributions
+
+| Distribution | Versions | Status |
+|--------------|----------|--------|
+| Ubuntu | 22.x, 24.x | ✅ Fully Supported |
+| Pop!_OS | 22.x, 24.x | ✅ Fully Supported |
+
+*Previously supported, but removed from testing due to issues (see status).*
+
+| Distribution | Versions | Status |
+|--------------|----------|--------|
+| Ubuntu | 20.x | ⚠️ Supported but requires Python 3.9+ |
+| Pop!_OS | 20.x | ⚠️ Supported but requires Python 3.9+ |
+| FreeBSD | untested | ⚠️ currently not tested |
+
 
 ## Role Variables
 

@@ -7,20 +7,26 @@
     tasks_from: checkhostip
   when: not (common_skip_dns_check | default(false))
 
-#- name: Check if OS is supported by role
-#  ansible.builtin.fail:
-#    msg: "This role is only tested with Ubuntu version 20.x."
-#  when: not (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version'] == '20')
+- name: Check if OS is supported by role
+  ansible.builtin.fail:
+    msg: "This role is only tested with Ubuntu and Pop!_OS version 20.x, 22.x, and 24.x."
+  when: >
+    not (
+      (
+        ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS'] and
+        ansible_facts['distribution_major_version'] in ['20', '22', '24']
+      )
+    )
 
 - include_tasks: settings_system.yml
 
-- name: Ubuntu install basic apt packages
+- name: Ubuntu/Pop!_OS install basic apt packages
   apt:
     name: "{{ item }}"
     state: present
     update_cache: true
   loop: "{{ common_basic_apt_packages_ubuntu }}"
-  when: ansible_facts['distribution']=="Ubuntu"
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS']
 
 - name: Ubuntu install additional apt packages
   apt:
@@ -28,7 +34,7 @@
     state: present
     update_cache: true
   loop: "{{ common_apt_packages_ubuntu_additional }}"
-  when: ansible_facts['distribution']=="Ubuntu"
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS']
 
 - name: Remove apt packages that will be installed via pip
   apt:

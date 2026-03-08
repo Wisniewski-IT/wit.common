@@ -7,6 +7,7 @@
     cron_power_down: true
     cron_power_down_minute: "0"
     cron_power_down_hour: "23"
+    molecule_test: true
   tasks:
     - name: Set hostname for testing
       ansible.builtin.set_fact:
@@ -15,3 +16,22 @@
         cron_power_down: "{{ cron_power_down }}"
         cron_power_down_minute: "{{ cron_power_down_minute }}"
         cron_power_down_hour: "{{ cron_power_down_hour }}"
+        molecule_test: "{{ molecule_test }}"
+
+    - name: Install hwclock package for timezone module
+      apt:
+        name: util-linux
+        state: present
+        update_cache: true
+
+    # Simulate Pop!_OS for Pop!_OS test instances
+    - name: Set Pop!_OS distribution facts for Pop!_OS instances
+      ansible.builtin.set_fact:
+        ansible_facts:
+          distribution: "Pop!_OS"
+          distribution_major_version: "{{ ansible_facts['distribution_major_version'] }}"
+      when: lookup('env', 'MOLECULE_DISTRO') == 'popos'
+
+    - name: Verify distribution facts
+      ansible.builtin.debug:
+        msg: "Distribution: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}"

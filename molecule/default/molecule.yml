@@ -7,7 +7,7 @@ dependency:
 driver:
   name: docker
 platforms:
-  - name: instance
+  - name: ubuntu2204-instance
     image: geerlingguy/docker-ubuntu2204-ansible:latest
     pre_build_image: true
     command: "/bin/sleep infinity"
@@ -18,6 +18,43 @@ platforms:
       - /run
       - /run/lock
       - /var/tmp
+  - name: ubuntu2404-instance
+    image: geerlingguy/docker-ubuntu2404-ansible:latest
+    pre_build_image: true
+    command: "/bin/sleep infinity"
+    user: root
+    privileged: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /run/lock
+      - /var/tmp
+  - name: popos2204-instance
+    image: geerlingguy/docker-ubuntu2204-ansible:latest
+    pre_build_image: true
+    command: "/bin/sleep infinity"
+    user: root
+    privileged: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /run/lock
+      - /var/tmp
+    environment:
+      MOLECULE_DISTRO: popos
+  - name: popos2404-instance
+    image: geerlingguy/docker-ubuntu2404-ansible:latest
+    pre_build_image: true
+    command: "/bin/sleep infinity"
+    user: root
+    privileged: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /run/lock
+      - /var/tmp
+    environment:
+      MOLECULE_DISTRO: popos
 provisioner:
   name: ansible
   env:
