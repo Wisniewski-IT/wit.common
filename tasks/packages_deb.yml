@@ -1,15 +1,5 @@
 ---
 
-- name: Initialize resolved .deb packages list
-  ansible.builtin.set_fact:
-    common_deb_packages_resolved: []
-
-- name: Resolve .deb package entries
-  ansible.builtin.include_tasks: deb_resolve_item.yml
-  loop: "{{ common_deb_packages }}"
-  loop_control:
-    loop_var: deb_item
-
 - name: Ensure .deb download directory exists
   ansible.builtin.file:
     path: "{{ common_deb_download_dir }}"
@@ -22,7 +12,7 @@
     dest: "{{ common_deb_download_dir }}/{{ item.filename | default(item.url | basename) }}"
     checksum: "{{ item.checksum | default(omit) }}"
     mode: "0644"
-  loop: "{{ common_deb_packages_resolved }}"
+  loop: "{{ common_deb_packages }}"
 
 - name: Install dpkg-sig (required for .deb signature verification)
   ansible.builtin.apt:
@@ -36,11 +26,11 @@
   register: deb_sig_verify
   changed_when: false
   failed_when: common_deb_verify_signature_enforce | bool and deb_sig_verify.rc != 0
-  loop: "{{ common_deb_packages_resolved }}"
+  loop: "{{ common_deb_packages }}"
   when: common_deb_verify_signature | bool
 
 - name: Install .deb packages
   ansible.builtin.apt:
     deb: "{{ common_deb_download_dir }}/{{ item.filename | default(item.url | basename) }}"
     state: present
-  loop: "{{ common_deb_packages_resolved }}"
+  loop: "{{ common_deb_packages }}"

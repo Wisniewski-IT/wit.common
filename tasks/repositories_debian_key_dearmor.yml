@@ -1,0 +1,66 @@
+---
+
+- name: Create temporary file for APT repository key (dearmor)
+  ansible.builtin.tempfile:
+    state: file
+    suffix: .gpg
+  register: apt_repo_key_tmp
+
+- name: Download ASCII-armored APT repository key (dearmor)
+  ansible.builtin.get_url:
+    url: "{{ repo.key_url }}"
+    dest: "{{ apt_repo_key_tmp.path }}"
+    mode: "0644"
+    http_agent: "curl/8.0"
+
+- name: Check downloaded APT repository key file
+  ansible.builtin.stat:
+    path: "{{ apt_repo_key_tmp.path }}"
+  register: apt_repo_key_tmp_stat
+
+- name: Download APT repository key via curl (fallback)
+  ansible.builtin.command: "curl -fsSL {{ repo.key_url | quote }} -o {{ apt_repo_key_tmp.path | quote }}"
+  changed_when: false
+  when: (apt_repo_key_tmp_stat.stat.size | default(0)) | int == 0
+
+- name: Check downloaded APT repository key file (after curl fallback)
+  ansible.builtin.stat:
+    path: "{{ apt_repo_key_tmp.path }}"
+  register: apt_repo_key_tmp_stat
+
+- name: Fail if downloaded APT repository key file is empty
+  ansible.builtin.fail:
+    msg: "Downloaded APT repository key is empty: {{ repo.key_url }}"
+  when: (apt_repo_key_tmp_stat.stat.size | default(0)) | int == 0
+
+- name: Create temporary output file for dearmored key
+  ansible.builtin.tempfile:
+    state: file
+    suffix: .gpg
+  register: apt_repo_key_out_tmp
+
+- name: Dearmor APT repository key
+  ansible.builtin.command: >
+    gpg --dearmor --yes
+    --output {{ apt_repo_key_out_tmp.path }}
+    {{ apt_repo_key_tmp.path }}
+  register: gpg_dearmor_result
+  changed_when: false
+  failed_when: false
+
+- name: Install APT repository key into keyrings
+  ansible.builtin.copy:
+    src: "{{ apt_repo_key_out_tmp.path if gpg_dearmor_result.rc == 0 else apt_repo_key_tmp.path }}"
+    dest: "{{ common_apt_keyrings_dir }}/{{ repo.key_filename | default((repo.name | default('repo')) ~ '.gpg') }}"
+    owner: root
+    group: root
+    mode: "0644"
+    remote_src: true
+
+- name: Remove temporary file for APT repository key (dearmor)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ apt_repo_key_tmp.path }}"
+    - "{{ apt_repo_key_out_tmp.path }}"

@@ -1,0 +1,97 @@
+---
+
+- name: Ensure gnupg and curl are installed
+  ansible.builtin.apt:
+    name:
+      - gnupg
+      - curl
+    state: present
+    update_cache: true
+  when: (common_apt_repositories | default([])) | length > 0
+
+- name: Ensure APT keyrings directory exists
+  ansible.builtin.file:
+    path: "{{ common_apt_keyrings_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Install APT repository key (dearmor)
+  ansible.builtin.include_tasks: repositories_debian_key_dearmor.yml
+  loop: "{{ common_apt_repositories }}"
+  loop_control:
+    loop_var: repo
+  when:
+    - repo.key_url is defined and repo.key_url | length > 0
+    - repo.key_dearmor | default(false) | bool
+
+- name: Download APT repository key
+  ansible.builtin.get_url:
+    url: "{{ repo.key_url }}"
+    dest: "{{ common_apt_keyrings_dir }}/{{ repo.key_filename | default((repo.name | default('repo')) ~ '.gpg') }}"
+    mode: "0644"
+  loop: "{{ common_apt_repositories }}"
+  loop_control:
+    loop_var: repo
+  when:
+    - repo.key_url is defined and repo.key_url | length > 0
+    - not (repo.key_dearmor | default(false) | bool)
+
+- name: Configure APT repository (with signed-by)
+  ansible.builtin.apt_repository:
+    repo: >
+      {{
+        (
+          repo.repo.startswith('deb [')
+        )
+        | ternary(
+            'deb [signed-by=' ~ common_apt_keyrings_dir ~ '/' ~ (repo.key_filename | default((repo.name | default('repo')) ~ '.gpg')) ~ ' ' ~ (repo.repo[5:]),
+            (
+              repo.repo.startswith('deb ')
+            )
+            | ternary(
+                'deb [signed-by=' ~ common_apt_keyrings_dir ~ '/' ~ (repo.key_filename | default((repo.name | default('repo')) ~ '.gpg')) ~ '] ' ~ (repo.repo[4:]),
+                (
+                  repo.repo.startswith('deb-src [')
+                )
+                | ternary(
+                    'deb-src [signed-by=' ~ common_apt_keyrings_dir ~ '/' ~ (repo.key_filename | default((repo.name | default('repo')) ~ '.gpg')) ~ ' ' ~ (repo.repo[9:]),
+                    (
+                      repo.repo.startswith('deb-src ')
+                    )
+                    | ternary(
+                        'deb-src [signed-by=' ~ common_apt_keyrings_dir ~ '/' ~ (repo.key_filename | default((repo.name | default('repo')) ~ '.gpg')) ~ '] ' ~ (repo.repo[8:]),
+                        repo.repo
+                      )
+                  )
+              )
+          )
+      }}
+    filename: "{{ repo.filename | default(repo.name | default(omit)) }}"
+    state: "{{ repo.state | default('present') }}"
+    update_cache: false
+  loop: "{{ common_apt_repositories }}"
+  loop_control:
+    loop_var: repo
+  when:
+    - repo.repo is defined and repo.repo | length > 0
+    - repo.key_url is defined and repo.key_url | length > 0
+    - repo.use_signed_by | default(true) | bool
+
+- name: Configure APT repository
+  ansible.builtin.apt_repository:
+    repo: "{{ repo.repo }}"
+    filename: "{{ repo.filename | default(repo.name | default(omit)) }}"
+    state: "{{ repo.state | default('present') }}"
+    update_cache: false
+  loop: "{{ common_apt_repositories }}"
+  loop_control:
+    loop_var: repo
+  when:
+    - repo.repo is defined and repo.repo | length > 0
+    - repo.key_url is not defined or repo.key_url | length == 0 or not (repo.use_signed_by | default(true) | bool)
+
+- name: Update apt cache after configuring repositories
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 0
+  when: (common_apt_repositories | selectattr('update_cache', 'defined') | selectattr('update_cache') | list | length) > 0

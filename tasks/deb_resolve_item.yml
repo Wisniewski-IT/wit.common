@@ -12,6 +12,13 @@
     deb_spec: "{{ deb_spec_response.content | from_yaml }}"
   when: deb_item.url is match('.*\.yml$')
 
+- name: Validate .yml resolver specification
+  ansible.builtin.fail:
+    msg: "The .yml file at {{ deb_item.url }} is not a deb resolver spec. It must contain 'repo' and 'asset_regex'."
+  when:
+    - deb_item.url is match('.*\.yml$')
+    - deb_spec is not mapping or deb_spec.repo is not defined or deb_spec.asset_regex is not defined
+
 - name: Fetch GitHub latest release metadata
   ansible.builtin.uri:
     url: "https://api.github.com/repos/{{ deb_spec.repo }}/releases/latest"

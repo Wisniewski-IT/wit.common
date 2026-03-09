@@ -24,6 +24,9 @@ python_pip_version: "23.1.0"
 common_apt_packages_ubuntu_additional:
   - mc
 
+common_apt_keyrings_dir: /etc/apt/keyrings
+common_apt_repositories: []
+
 common_deb_download_dir: /var/cache/wit/common/debs
 
 # List of .deb artifacts to download and install.
@@ -32,17 +35,25 @@ common_deb_download_dir: /var/cache/wit/common/debs
 #   filename: package_1.2.3_amd64.deb   # optional (defaults to basename(url))
 #   checksum: "sha256:..."             # optional
 #                                   # (enables integrity verification)
-#
-# Alternatively, you can set url to a .yml file that contains a resolver spec:
-#   repo: Eugeny/tabby
-#   asset_regex: "amd64\\.deb$"
-#   filename: tabby_latest_amd64.deb   # optional
-# The .yml case will resolve to the GitHub latest release asset
-# and will omit checksum.
 common_deb_packages: []
 
 common_deb_verify_signature: false
 common_deb_verify_signature_enforce: true
+
+common_appimage_install_dir: /opt/appimages
+
+common_appimage_runtime_packages_ubuntu:
+  - libxcb-cursor0
+  - desktop-file-utils
+
+common_appimage_create_desktop_entries: true
+
+# List of AppImage artifacts to download and install.
+# Each item is a dict:
+#   url: https://example.com/MyApp-x86_64.AppImage
+#   filename: MyApp-x86_64.AppImage   # optional (defaults to basename(url))
+#   checksum: "sha256:..."           # optional
+common_appimage_packages: []
 
 common_pip_packages_additional: []
 

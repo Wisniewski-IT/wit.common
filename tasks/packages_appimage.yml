@@ -1,0 +1,47 @@
+---
+
+- name: Install AppImage runtime dependencies (Ubuntu/Pop!_OS)
+  ansible.builtin.apt:
+    name: "{{ common_appimage_runtime_packages_ubuntu }}"
+    state: present
+    update_cache: true
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS']
+
+- name: Ensure AppImage install directory exists
+  ansible.builtin.file:
+    path: "{{ common_appimage_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download AppImage files
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ common_appimage_install_dir }}/{{ item.filename | default(item.url | basename) }}"
+    checksum: "{{ item.checksum | default(omit) }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ common_appimage_packages }}"
+
+- name: Create AppImage .desktop launcher
+  ansible.builtin.copy:
+    dest: "/usr/share/applications/{{ (item.desktop_filename | default((item.filename | default(item.url | basename)) | regex_replace('\\.AppImage$', '') | lower)) }}.desktop"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Desktop Entry]
+      Type=Application
+      Name={{ item.desktop_name | default(((item.filename | default(item.url | basename)) | regex_replace('\\.AppImage$', ''))) }}
+      Exec={{ common_appimage_install_dir }}/{{ item.filename | default(item.url | basename) }}
+      Terminal=false
+      Categories=Utility;
+  loop: "{{ common_appimage_packages }}"
+  when: common_appimage_create_desktop_entries | bool
+
+- name: Update desktop database
+  ansible.builtin.command: update-desktop-database
+  changed_when: false
+  when: common_appimage_create_desktop_entries | bool
