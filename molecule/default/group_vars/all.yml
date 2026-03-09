@@ -1,6 +1,6 @@
 ---
 
-common_basic_apt_packages_ubuntu:
+common_basic_packages_apt:
   - net-tools
   - bash-completion
   - curl

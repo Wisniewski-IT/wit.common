@@ -1,7 +1,7 @@
 ---
 # defaults file for wit.common
 
-common_basic_apt_packages_ubuntu:
+common_basic_packages_apt:
   - net-tools
   - bash-completion
   - curl
@@ -21,7 +21,7 @@ install_python_pip: false
 python_pip_package: python3-pip
 python_pip_version: "23.1.0"
 
-common_apt_packages_ubuntu_additional:
+common_basic_packages_apt_additional:
   - mc
 
 common_apt_keyrings_dir: /etc/apt/keyrings

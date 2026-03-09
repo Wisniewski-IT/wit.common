@@ -6,7 +6,7 @@
     name: "{{ item }}"
     state: present
     update_cache: true
-  loop: "{{ common_basic_apt_packages_ubuntu }}"
+  loop: "{{ common_basic_packages_apt }}"
   tags:
     - install
 
@@ -15,7 +15,7 @@
     name: "{{ item }}"
     state: present
     update_cache: true
-  loop: "{{ common_apt_packages_ubuntu_additional }}"
+  loop: "{{ common_basic_packages_apt_additional }}"
   tags:
     - install
 

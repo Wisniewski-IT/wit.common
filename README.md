@@ -26,7 +26,7 @@ TODO: Add requirements
 The Molecule test scenario currently tests with the following list of common apt packages for Debian based system (Debian, Ubuntu and Pop!_OS):
 
 ```yaml
-common_basic_apt_packages_ubuntu:
+common_basic_packages_apt:
   - net-tools
   - bash-completion
   - curl
