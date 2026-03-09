@@ -23,6 +23,9 @@
 - include_tasks: packages_apt.yml
   when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS']
 
+- include_tasks: packages_deb.yml
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS'] and (common_deb_packages | default([])) | length > 0
+
 - include_tasks: packages_pgkgng.yml #TODO
   when: ansible_facts['os_family'] in ['FreeBSD']
 

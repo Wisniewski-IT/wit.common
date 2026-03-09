@@ -1,0 +1,40 @@
+---
+
+- name: Fetch .yml resolver specification
+  ansible.builtin.uri:
+    url: "{{ deb_item.url }}"
+    return_content: true
+  register: deb_spec_response
+  when: deb_item.url is match('.*\.yml$')
+
+- name: Parse .yml resolver specification
+  ansible.builtin.set_fact:
+    deb_spec: "{{ deb_spec_response.content | from_yaml }}"
+  when: deb_item.url is match('.*\.yml$')
+
+- name: Fetch GitHub latest release metadata
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/{{ deb_spec.repo }}/releases/latest"
+    return_content: true
+  register: github_release
+  when: deb_item.url is match('.*\.yml$')
+
+- name: Resolve .deb download URL from GitHub latest release
+  ansible.builtin.set_fact:
+    deb_resolved_url: "{{ (github_release.json.assets | map(attribute='browser_download_url') | select('match', deb_spec.asset_regex) | list | first) | default('') }}"
+  when: deb_item.url is match('.*\.yml$')
+
+- name: Fail if no matching .deb asset was found
+  ansible.builtin.fail:
+    msg: "No matching .deb asset found for {{ deb_spec.repo }} using regex {{ deb_spec.asset_regex }}"
+  when: deb_item.url is match('.*\.yml$') and deb_resolved_url == ''
+
+- name: Append resolved GitHub latest .deb package
+  ansible.builtin.set_fact:
+    common_deb_packages_resolved: "{{ common_deb_packages_resolved + [ { 'url': deb_resolved_url, 'filename': (deb_spec.filename | default(deb_resolved_url | basename)) } ] }}"
+  when: deb_item.url is match('.*\.yml$')
+
+- name: Append direct .deb package entry
+  ansible.builtin.set_fact:
+    common_deb_packages_resolved: "{{ common_deb_packages_resolved + [ deb_item ] }}"
+  when: deb_item.url is not match('.*\.yml$')

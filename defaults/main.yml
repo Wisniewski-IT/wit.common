@@ -12,7 +12,7 @@ common_basic_apt_packages_ubuntu:
 
 # manage DNS/resolver handling, mainly for LAN and testing environments
 common_manage_resolv_conf: false
-common_dns_servers: [] #example: #  - 8.8.8.8
+common_dns_servers: []  # example: - 8.8.8.8
 common_resolv_options:
   - trust-ad
 
@@ -23,6 +23,26 @@ python_pip_version: "23.1.0"
 
 common_apt_packages_ubuntu_additional:
   - mc
+
+common_deb_download_dir: /var/cache/wit/common/debs
+
+# List of .deb artifacts to download and install.
+# Each item is a dict:
+#   url: https://example.com/package_1.2.3_amd64.deb
+#   filename: package_1.2.3_amd64.deb   # optional (defaults to basename(url))
+#   checksum: "sha256:..."             # optional
+#                                   # (enables integrity verification)
+#
+# Alternatively, you can set url to a .yml file that contains a resolver spec:
+#   repo: Eugeny/tabby
+#   asset_regex: "amd64\\.deb$"
+#   filename: tabby_latest_amd64.deb   # optional
+# The .yml case will resolve to the GitHub latest release asset
+# and will omit checksum.
+common_deb_packages: []
+
+common_deb_verify_signature: false
+common_deb_verify_signature_enforce: true
 
 common_pip_packages_additional: []
 
