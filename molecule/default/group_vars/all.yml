@@ -1,0 +1,10 @@
+---
+
+common_basic_apt_packages_ubuntu:
+  - net-tools
+  - bash-completion
+  - curl
+  - wget
+  - htop
+  - cron
+  - dnsutils

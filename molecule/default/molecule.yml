@@ -55,6 +55,18 @@ platforms:
       - /var/tmp
     environment:
       MOLECULE_DISTRO: popos
+
+  - name: debian12-instance
+    image: geerlingguy/docker-debian12-ansible:latest
+    pre_build_image: true
+    command: "/bin/sleep infinity"
+    user: root
+    privileged: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /run/lock
+      - /var/tmp
 provisioner:
   name: ansible
   env:

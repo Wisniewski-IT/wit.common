@@ -7,8 +7,8 @@
     - name: Verify distribution support
       assert:
         that:
-          - ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS']
-          - ansible_facts['distribution_major_version'] in ['22', '24']
+          - ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS', 'Debian']
+          - ansible_facts['distribution_major_version'] in ['22', '24', '12']
         fail_msg: "Unsupported distribution: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}"
         success_msg: "Distribution is supported: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}"
 
@@ -17,22 +17,19 @@
       register: package_check
       changed_when: false
       failed_when: false
-      loop:
-        - net-tools
-        - bash-completion
-        - curl
-        - wget
-        - htop
+      loop: "{{ common_basic_apt_packages_ubuntu | default(['net-tools', 'bash-completion', 'curl', 'wget', 'htop']) }}"
 
     - name: Verify basic packages are installed
       assert:
         that:
-          - package_check.results[0].rc == 0
-          - package_check.results[1].rc == 0
-          - package_check.results[2].rc == 0
-          - package_check.results[3].rc == 0
-          - package_check.results[4].rc == 0
-        fail_msg: "Required basic packages are not installed"
+          - (package_check.results | map(attribute='rc') | list | max) == 0
+        fail_msg: >-
+          Required basic packages are not installed: {{
+            package_check.results
+            | selectattr('rc', 'ne', 0)
+            | map(attribute='item')
+            | list
+          }}
         success_msg: "All basic packages are installed"
 
     - name: Verify hostname is set (skip timezone check in molecule)

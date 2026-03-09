@@ -21,6 +21,20 @@ TODO: Add requirements
 | Pop!_OS | 20.x | ⚠️ Supported but requires Python 3.9+ |
 | FreeBSD | untested | ⚠️ currently not tested |
 
+### Molecule Ubuntu basic APT tested package list
+
+The Molecule test scenario currently tests with the following list of common apt packages for Debian based system (Debian, Ubuntu and Pop!_OS):
+
+```yaml
+common_basic_apt_packages_ubuntu:
+  - net-tools
+  - bash-completion
+  - curl
+  - wget
+  - htop
+  - cron
+  - dnsutils
+```
 
 ## Role Variables
 

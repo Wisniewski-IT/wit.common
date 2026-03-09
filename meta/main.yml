@@ -1,6 +1,8 @@
 ---
 galaxy_info:
   author: Manfred Wisniewski
+  role_name: common
+  namespace: wit
   description: Common system configuration for Ubuntu and Pop!_OS
   company: WIT Solutions
   license: MIT

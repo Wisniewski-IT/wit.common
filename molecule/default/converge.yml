@@ -5,7 +5,8 @@
     common_skip_dns_check: true
     hostname: converge_test_host
     molecule_test: true
+
   tasks:
-    - name: "Include role under test"
-      include_role:
-        name: "{{ role_name | default('wit.common') }}"
+    - name: Include role under test
+      ansible.builtin.include_role:
+        name: wit.common
