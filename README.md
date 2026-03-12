@@ -10,8 +10,9 @@ TODO: Add requirements
 
 | Distribution | Versions | Status |
 |--------------|----------|--------|
-| Ubuntu | 22.x, 24.x | ✅ Fully Supported |
+| Debian | 12.x | ✅ Fully Supported |
 | Pop!_OS | 22.x, 24.x | ✅ Fully Supported |
+| Ubuntu | 22.x, 24.x | ✅ Fully Supported |
 
 *Previously supported, but removed from testing due to issues (see status).*
 

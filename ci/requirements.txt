@@ -1,5 +1,5 @@
 # Pin exact versions confirmed by CI logs
-ansible-core==2.19.0
+ansible-core==2.20.3
 molecule==25.7.0
 molecule-plugins[docker]==23.7.0
 
