@@ -23,6 +23,15 @@
   ansible.builtin.apt:
     upgrade: dist
     force_apt_get: true
+    update_cache: true
+    lock_timeout: 600
+    dpkg_options: "force-confdef,force-confold"
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  register: common_apt_upgrade
+  retries: 3
+  delay: 10
+  until: common_apt_upgrade is succeeded
   tags:
     - upgrade
     - update
