@@ -8,7 +8,7 @@
       assert:
         that:
           - ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS', 'Debian']
-          - ansible_facts['distribution_major_version'] in ['22', '24', '12']
+          - ansible_facts['distribution_major_version'] in ['22', '24', '26', '12']
         fail_msg: "Unsupported distribution: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}"
         success_msg: "Distribution is supported: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}"
 

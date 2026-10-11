@@ -9,12 +9,14 @@
 
 - name: Check if OS is supported by role
   ansible.builtin.fail:
-    msg: "This role is only tested with Ubuntu/Pop!_OS (20/22/24) and Debian 12."
+    msg: >-
+      This role is only tested with Ubuntu/Pop!_OS (20/22/24/26) and
+      Debian 12.
   when: >
     not (
       (
         ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS'] and
-        ansible_facts['distribution_major_version'] in ['20', '22', '24']
+        ansible_facts['distribution_major_version'] in ['20', '22', '24', '26']
       )
       or (
         ansible_facts['distribution'] == 'Debian' and
