@@ -1,5 +1,11 @@
 ---
 
+- name: Refuse checksum-less .deb downloads
+  ansible.builtin.fail:
+    msg: "common_deb_packages entry {{ item.url }} has no checksum; refusing unverified install."
+  loop: "{{ common_deb_packages }}"
+  when: (item.checksum | default("")) | length == 0
+
 - name: Ensure .deb download directory exists
   ansible.builtin.file:
     path: "{{ common_deb_download_dir }}"
