@@ -69,3 +69,9 @@ timezone: "Europe/Berlin"
 cron_power_down: false
 cron_power_down_minute: "0"
 cron_power_down_hour: "23"
+# Idle-aware power down: checks every cron_power_down_idle_interval
+# minutes and powers off after cron_power_down_idle_minutes with no
+# logins, SSH connections, deploy processes, container events or load.
+cron_power_down_idle: false
+cron_power_down_idle_minutes: 15
+cron_power_down_idle_interval: "*/15"

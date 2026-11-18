@@ -98,7 +98,7 @@
   when: ansible_facts['os_family'] in ['FreeBSD']
 
 - include_tasks: cronjobs_vixie.yml
-  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS', 'Debian'] and install_python_pip | bool
+  when: ansible_facts['distribution'] in ['Ubuntu', 'Pop!_OS', 'Debian']
 
 - name: Check if a reboot is needed
   register: reboot_required_file

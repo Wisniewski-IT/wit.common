@@ -1,9 +1,55 @@
 ---
 
+- name: "Install idle-aware poweroff guard script"
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/poweroff-if-idle
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # Managed by Ansible (wit.common) — power off only after
+      # {{ cron_power_down_idle_minutes }} minutes of continuous idleness.
+      IDLE_SECONDS=$(( {{ cron_power_down_idle_minutes | int }} * 60 ))
+      STAMP=/var/lib/poweroff-idle/last-activity
+
+      now=$(date +%s)
+      active=0
+
+      # logged-in users
+      [ -n "$(users 2>/dev/null)" ] && active=1
+      # established SSH connections (covers ansible notty pipes)
+      [ "$(ss -tnH 'sport = :22' 2>/dev/null | wc -l)" -gt 0 ] && active=1
+      # ansible / compose / deploy processes
+      pgrep -f "ansible-playbook|docker[ -]compose" >/dev/null 2>&1 && active=1
+      # recent docker events (container start/stop within the idle window)
+      if command -v docker >/dev/null 2>&1; then
+        [ "$(timeout 10 docker events \
+            --since "{{ cron_power_down_idle_minutes | int }}m" \
+            --until 1s 2>/dev/null | wc -l)" -gt 0 ] && active=1
+      fi
+      # system under load
+      awk '{ exit ($1 >= 0.5) ? 0 : 1 }' /proc/loadavg && active=1
+
+      if [ "$active" -eq 1 ] || [ ! -f "$STAMP" ]; then
+        mkdir -p "$(dirname "$STAMP")"
+        echo "$now" > "$STAMP"
+        exit 0
+      fi
+
+      last=$(cat "$STAMP")
+      [ $((now - last)) -ge "$IDLE_SECONDS" ] && poweroff
+      exit 0
+  when:
+    - cron_power_down | bool
+    - cron_power_down_idle | bool
+
 - name: "Add cronjob: power off"
   ansible.builtin.cron:
     name: "poweroff"
-    minute: "{{ cron_power_down_minute }}"
-    hour: "{{ cron_power_down_hour }}"
-    job: "poweroff"
+    minute: >-
+      {{ cron_power_down_idle_interval if cron_power_down_idle | bool
+         else cron_power_down_minute }}
+    hour: "{{ '*' if cron_power_down_idle | bool else cron_power_down_hour }}"
+    job: "{{ '/usr/local/sbin/poweroff-if-idle' if cron_power_down_idle | bool else 'poweroff' }}"
   when: cron_power_down | bool
