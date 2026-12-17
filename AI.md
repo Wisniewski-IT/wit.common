@@ -269,6 +269,42 @@ examples.
 - The original README contained unrelated template text and did not describe
   active behavior.
 
+## Homogeneity levels and multi-platform design
+
+Extensions of this role to further Unix-like platforms follow a homogeneity-level
+model: each piece of logic is written at the highest level where it is genuinely
+identical across targets, and divergence is pushed down into data rather than
+into copied task blocks.
+
+| Level | Fact basis | Scope of shared logic | Examples |
+| --- | --- | --- | --- |
+| unix | `ansible_facts['system']` in the unix-like set | POSIX-common behavior across all unix-like targets: users, SSH, sudo, file permissions | SSH keypair creation, `~/.ssh` hardening |
+| linux | `ansible_facts['system'] == 'Linux'` | systemd-era Linux behavior shared across distribution families | service enablement, sysctl, hostname mechanisms |
+| os_family | `ansible_facts['os_family']` | The primary divergence axis: package manager, repositories, package and service names | `Debian` (apt) vs `Archlinux` (pacman) vs `FreeBSD` (pkgng) |
+| distribution | `ansible_facts['distribution']` | Rare; only where members of one family genuinely differ | Ubuntu vs Debian repository URLs or keyring paths |
+| platform | os-release `ID` or platform-specific markers | Additive spin/flavor overlays on top of a distribution; never replaces family logic | Omarchy on Arch: own update flow, own sudoers includes, preinstalled baseline |
+
+Design rules:
+
+1. New divergent logic MUST be data-driven: per-family variable files
+   (`vars/Debian.yml`, `vars/Archlinux.yml`, ...) loaded with `include_vars`
+   and `with_first_found`; tasks consume the mapped variables instead of
+   carrying `when:` chains or forked per-distribution task files.
+2. The existing Debian/APT task files (`packages_apt.yml`,
+   `repositories_debian.yml`, `packages_deb.yml`, `packages_pip.yml`) predate
+   this model and are exempt; they migrate incrementally and MUST NOT be
+   refactored as part of unrelated changes.
+3. Tasks are included at the highest level that is truly common; only the
+   genuinely divergent part drops to family level.
+4. The supported-platform matrix in the distribution gate is explicit. Adding
+   a platform means adding its vars file and extending the matrix, not copying
+   task files.
+5. Platform overlays (for example Omarchy) compose additively on top of their
+   os_family logic and MUST NOT fork or replace it.
+6. Fact values for a new platform MUST be verified on a real or disposable
+   target before they are encoded in gates or vars files. Distribution naming
+   is never guessed from documentation alone.
+
 ## Safe modification workflow
 
 Before changing this role:

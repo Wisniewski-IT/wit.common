@@ -75,3 +75,9 @@ cron_power_down_hour: "23"
 cron_power_down_idle: false
 cron_power_down_idle_minutes: 15
 cron_power_down_idle_interval: "*/15"
+
+# Reboot when /var/run/reboot-required exists. Repositories whose reboots
+# are controlled by an explicit update policy (for example Omarchy
+# desktops) set this to false in inventory scope.
+common_reboot_on_required: true
+

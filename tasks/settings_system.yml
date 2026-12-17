@@ -69,5 +69,5 @@
   community.general.timezone:
     name: "{{ timezone }}"
   when: 
-    - ansible_facts['os_family'] in ['Debian', 'RedHat']
+    - ansible_facts['os_family'] in ['Debian', 'RedHat', 'Archlinux']
     - not (molecule_test | default(false) | bool)

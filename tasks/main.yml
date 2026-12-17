@@ -7,6 +7,15 @@
     tasks_from: checkhostip
   when: not (common_skip_dns_check | default(false))
 
+- name: Load per-os-family variables when present
+  ansible.builtin.include_vars: "{{ item }}"
+  with_first_found:
+    - files:
+        - "{{ ansible_facts['os_family'] }}.yml"
+      paths:
+        - vars
+      skip: true
+
 - name: Check if OS is supported by role
   ansible.builtin.fail:
     msg: >-
@@ -21,6 +30,14 @@
       or (
         ansible_facts['distribution'] == 'Debian' and
         ansible_facts['distribution_major_version'] == '12'
+      )
+      or (
+        common_support_matrix is defined
+        and ansible_facts['distribution'] in common_support_matrix
+        and (
+          (common_support_matrix[ansible_facts['distribution']] | length) == 0
+          or ansible_facts['distribution_major_version'] in common_support_matrix[ansible_facts['distribution']]
+        )
       )
     )
 
@@ -114,4 +131,6 @@
     pre_reboot_delay: 0
     post_reboot_delay: 30
     test_command: uptime
-  when: reboot_required_file.stat.exists
+  when: >
+    reboot_required_file.stat.exists
+    and (common_reboot_on_required | bool)
