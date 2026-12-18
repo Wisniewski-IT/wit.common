@@ -7,8 +7,10 @@ text, or unused task files.
 
 ## Role boundary
 
-`wit.common` applies common host configuration to a narrowly supported set of
-Ubuntu, Pop!_OS, and Debian versions. Its active paths manage:
+`wit.common` applies common host configuration to the supported Ubuntu,
+Pop!_OS, Debian, and Archlinux/Omarchy fact shapes admitted by
+`tasks/main.yml` and per-family vars files. Debian-family package management
+remains distribution-gated. Its active paths manage:
 
 - Optional `wit.dnstools` host-IP checking.
 - Distribution validation.
@@ -22,7 +24,8 @@ Ubuntu, Pop!_OS, and Debian versions. Its active paths manage:
 - AppImage downloads and optional desktop entries.
 - Optional pip installation through `wit.python`.
 - Optional power-off cron scheduling.
-- Reboot when `/var/run/reboot-required` exists.
+- Reboot when `/var/run/reboot-required` exists and
+  `common_reboot_on_required` is enabled.
 
 The role is not a general cross-platform role. FreeBSD has an unfinished
 pkgng task but is rejected by the active distribution gate.
@@ -58,8 +61,10 @@ contains only a comment.
 
 1. Include `wit.dnstools` `checkhostip` unless `common_skip_dns_check` is
    truthy. This check is not controlled by a role default.
-2. Fail unless distribution/version is Ubuntu/Pop!_OS 20, 22, or 24, or Debian
-   12.
+2. Load a per-os-family vars file when present, then fail unless the host is
+   Ubuntu/Pop!_OS 20, 22, 24, or 26, Debian 12, or a distribution/version
+   admitted by that family support matrix (currently Archlinux-family shapes,
+   including Omarchy, through `vars/Archlinux.yml`).
 3. Optionally install `ansible`.
 4. Include resolver tasks for Ubuntu, Pop!_OS, and Debian when resolver
    management is enabled or DNS servers are non-empty.
@@ -73,7 +78,8 @@ contains only a comment.
 12. Include the FreeBSD pkgng task when `os_family` is FreeBSD, although the
     earlier distribution gate normally prevents reaching it.
 13. Include Vixie cron tasks only when `install_python_pip` is true.
-14. Check `/var/run/reboot-required` and reboot when it exists.
+14. Check `/var/run/reboot-required` and reboot only when it exists and
+    `common_reboot_on_required` is true.
 
 The role runs on the target host. The included `wit.dnstools` task may delegate
 parts of its own logic according to that role's implementation.
@@ -108,6 +114,7 @@ Defaults in `defaults/main.yml` are:
 | `cron_power_down` | `false` | Power-off cron gate. |
 | `cron_power_down_minute` | `0` | Power-off cron minute. |
 | `cron_power_down_hour` | `23` | Power-off cron hour. |
+| `common_reboot_on_required` | `true` | Inherited reboot-required gate; controlled-update consumers set it to `false`. |
 
 `hostname` has no role default but is required by active settings tasks. The
 included DNS check may require external `hostip`. `common_skip_dns_check` and
@@ -131,20 +138,23 @@ symlink and uses `unsafe_writes: true`.
 
 `settings_system.yml` expects external `hostname` and:
 
-- Calls the hostname module.
+- Calls the hostname module outside the Archlinux family and uses
+  `hostnamectl set-hostname` on Archlinux-family systems.
 - Writes `/etc/hostname` only when distribution is Ubuntu.
 - Replaces the `127.0.0.1` and `::1` lines in `/etc/hosts`.
 - Installs `tzdata` for Debian-family and RedHat-family systems.
-- Applies `timezone` for Debian/RedHat unless `molecule_test` is true.
+- Applies `timezone` for Debian, RedHat, and Archlinux families unless
+  `molecule_test` is true.
 
 The main task checks for `~/.ssh/id_rsa`. If absent, it creates `~/.ssh` mode
 `0700` and generates an RSA 4096 key with `force: no`. Existing keys are not
 replaced, and no authorized-key installation occurs.
 
-If `/var/run/reboot-required` exists, the role invokes `ansible.builtin.reboot`
-with a five-second connection timeout, 300-second reboot timeout, zero
-pre-delay, 30-second post-delay, and `uptime` test command. This is an automatic
-host reboot side effect.
+If `/var/run/reboot-required` exists and `common_reboot_on_required` is true,
+the role invokes `ansible.builtin.reboot` with a five-second connection
+timeout, 300-second reboot timeout, zero pre-delay, 30-second post-delay, and
+`uptime` test command. This is an automatic host reboot side effect. Consumers
+with an explicit controlled-update policy set the variable to `false`.
 
 ## APT package path and tags
 

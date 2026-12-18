@@ -25,12 +25,39 @@
         update_cache: true
 
     # Simulate Pop!_OS for Pop!_OS test instances
-    - name: Set Pop!_OS distribution facts for Pop!_OS instances
-      ansible.builtin.set_fact:
-        ansible_facts:
-          distribution: "Pop!_OS"
-          distribution_major_version: "{{ ansible_facts['distribution_major_version'] }}"
-      when: lookup('env', 'MOLECULE_DISTRO') == 'popos'
+    - name: Write Pop!_OS os-release file for Pop!_OS instances
+      ansible.builtin.copy:
+        dest: /usr/lib/os-release
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          NAME="Pop!_OS"
+          VERSION="{{ ansible_facts['distribution_version'] }} LTS"
+          ID=pop
+          ID_LIKE="ubuntu debian"
+          PRETTY_NAME="Pop!_OS {{ ansible_facts['distribution_version'] }} LTS"
+          VERSION_ID="{{ ansible_facts['distribution_version'] }}"
+          VERSION_CODENAME={{ ansible_facts['distribution_release'] }}
+          UBUNTU_CODENAME={{ ansible_facts['distribution_release'] }}
+      when: inventory_hostname is search('^popos')
+
+    - name: Write Pop!_OS lsb-release file for Pop!_OS instances
+      ansible.builtin.copy:
+        dest: /etc/lsb-release
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          DISTRIB_ID=Pop!_OS
+          DISTRIB_RELEASE={{ ansible_facts['distribution_version'] }}
+          DISTRIB_CODENAME={{ ansible_facts['distribution_release'] }}
+          DISTRIB_DESCRIPTION="Pop!_OS {{ ansible_facts['distribution_version'] }} LTS"
+      when: inventory_hostname is search('^popos')
+
+    - name: Gather facts after Pop!_OS simulation
+      ansible.builtin.setup:
+      when: inventory_hostname is search('^popos')
 
     - name: Verify distribution facts
       ansible.builtin.debug:

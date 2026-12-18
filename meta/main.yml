@@ -3,7 +3,7 @@ galaxy_info:
   author: Manfred Wisniewski
   role_name: common
   namespace: wit
-  description: Common system configuration for Ubuntu and Pop!_OS
+  description: Common system configuration for Debian-family and Archlinux-family hosts
   company: WIT Solutions
   license: MIT
 
@@ -14,8 +14,13 @@ galaxy_info:
       versions:
         - jammy
         - noble
+    - name: ArchLinux
+      versions:
+        - any
 
   galaxy_tags:
+    - archlinux
+    - omarchy
     - system
     - common
     - ubuntu

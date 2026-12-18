@@ -2,9 +2,10 @@
 # Support matrix for the Archlinux os_family (homogeneity model: new
 # divergent logic is data-driven per family). Keys are Ansible
 # distribution fact values; an empty version list accepts any version.
-# The exact fact spelling Omarchy reports (distribution 'Omarchy' vs
-# 'Archlinux') is verified on disposable/canary targets; both shapes are
-# accepted here until that verification lands.
+# Plain Archlinux facts were verified on a disposable container on
+# 2026-12-17. On 2026-12-18 the real Omarchy 4.x os-release shape still
+# classified as inherited 'Archlinux' under Ansible core 2.21; alternative
+# spellings remain accepted for other Ansible/Omarchy generations.
 common_support_matrix:
   Archlinux: []
   Arch: []

@@ -14,6 +14,19 @@
 - name: update hostname system
   hostname:
     name: "{{ hostname }}"
+  when: ansible_facts['os_family'] != 'Archlinux'
+
+- name: check hostname system on Arch-family systems
+  ansible.builtin.command: hostnamectl hostname
+  register: common_arch_hostname
+  changed_when: false
+  when: ansible_facts['os_family'] == 'Archlinux'
+
+- name: update hostname system on Arch-family systems
+  ansible.builtin.command: hostnamectl set-hostname "{{ hostname }}"
+  when: >
+    ansible_facts['os_family'] == 'Archlinux'
+    and common_arch_hostname.stdout != hostname
 
 - name: update hostname file
   copy:

@@ -5,6 +5,7 @@
     state: file
     suffix: .gpg
   register: apt_repo_key_tmp
+  changed_when: false
 
 - name: Download ASCII-armored APT repository key (dearmor)
   ansible.builtin.get_url:
@@ -38,6 +39,7 @@
     state: file
     suffix: .gpg
   register: apt_repo_key_out_tmp
+  changed_when: false
 
 - name: Dearmor APT repository key
   ansible.builtin.command: >
@@ -64,3 +66,4 @@
   loop:
     - "{{ apt_repo_key_tmp.path }}"
     - "{{ apt_repo_key_out_tmp.path }}"
+  changed_when: false

@@ -1,7 +1,8 @@
 # wit.common
 
-An Ansible role for common host configuration on Ubuntu, Pop!_OS, and Debian.
-It manages hostname and resolver settings, SSH key creation, APT packages and
+An Ansible role for common host configuration on supported Ubuntu, Pop!_OS,
+Debian, and admitted Archlinux/Omarchy fact shapes. It manages hostname and
+resolver settings, SSH key creation, Debian-family APT packages and
 repositories, standalone `.deb` files, AppImages, optional Python packages,
 cron power-off scheduling, timezone packages, and reboot handling.
 
@@ -47,13 +48,19 @@ hostname: "server-01"
 timezone: "Europe/Berlin"
 ```
 
-The role checks the target distribution before making changes. It accepts:
+The role loads a per-os-family variable file when one exists and checks the
+target distribution before making changes. It accepts:
 
-- Ubuntu major versions `20`, `22`, and `24`.
-- Pop!_OS major versions `20`, `22`, and `24`.
+- Ubuntu major versions `20`, `22`, `24`, and `26`.
+- Pop!_OS major versions `20`, `22`, `24`, and `26`.
 - Debian major version `12`.
+- Archlinux-family distribution spellings admitted by `vars/Archlinux.yml`
+  (`Archlinux`, `Arch`, and `Omarchy`, with no rolling-release major-version
+  restriction).
 
-Other distributions or versions fail in the initial support check.
+Other distributions or versions fail in the initial support check. Plain Arch
+facts were verified on a disposable container; real Omarchy fact spelling and
+behavior remain canary-validation items.
 
 ## Execution flow
 
@@ -61,18 +68,22 @@ Other distributions or versions fail in the initial support check.
 
 1. Include the `wit.dnstools` host-IP check unless
    `common_skip_dns_check | default(false)` is true.
-2. Fail when the distribution/version is outside the supported list.
-3. Install the `ansible` package when `install_ansible` is true.
+2. Load a matching per-os-family vars file, then fail when the
+   distribution/version is outside the supported list.
+3. Install the `ansible` APT package when `install_ansible` is true.
 4. Optionally manage `/etc/resolv.conf` on Ubuntu, Pop!_OS, or Debian.
 5. Check for and, when absent, generate `~/.ssh/id_rsa`.
 6. Optionally add APT repositories.
 7. Configure hostname, timezone prerequisites, and system settings.
-8. Install basic and additional APT packages and perform a dist upgrade.
-9. Optionally install AppImages and `.deb` packages.
+8. On Debian-family systems, install basic and additional APT packages and
+   perform a dist upgrade.
+9. Optionally install AppImages and `.deb` packages through the existing
+   Debian-family package paths.
 10. Optionally install Python/pip packages through the `wit.python` role.
 11. Add the power-off cron job when Python installation is enabled and the
     power-off variable is true.
-12. Reboot when `/var/run/reboot-required` exists.
+12. Reboot when `/var/run/reboot-required` exists and
+    `common_reboot_on_required` is true.
 
 Some task inclusions are gated by distribution even though system settings and
 SSH key creation run after the support check on all accepted distributions.
@@ -86,11 +97,12 @@ variables. Values are normally overridden in `host_vars` or `group_vars`.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `hostname` | Not defined in this role | Hostname passed to the hostname module and written to `/etc/hostname` on Ubuntu and to `/etc/hosts` on all supported targets. |
-| `timezone` | `Europe/Berlin` | Timezone passed to `community.general.timezone` on Debian-family and RedHat-family systems, except when `molecule_test` is true. |
+| `hostname` | Not defined in this role | Hostname configured through the hostname module outside the Archlinux family, through `hostnamectl` inside it, and written to `/etc/hosts` on all supported targets. |
+| `timezone` | `Europe/Berlin` | Timezone passed to `community.general.timezone` on Debian-family, RedHat-family, and Archlinux-family systems, except when `molecule_test` is true. |
 | `install_ansible` | `false` | Install the `ansible` APT package. |
 | `common_skip_dns_check` | Not defined; task fallback false | Skip the included `wit.dnstools` host-IP check. |
 | `molecule_test` | Not defined | When true, skip timezone application. |
+| `common_reboot_on_required` | `true` | Reboot automatically when `/var/run/reboot-required` exists. Controlled-update consumers can set this to `false` in inventory scope. |
 
 ### APT packages
 
@@ -277,19 +289,24 @@ replace an existing key and does not create an authorized-keys entry.
 
 The role always includes `settings_system.yml` after the distribution gate:
 
-- Sets the hostname using the external `hostname` variable.
+- Sets the hostname using the external `hostname` variable, using the
+  hostname module outside the Archlinux family and `hostnamectl set-hostname`
+  inside it.
 - On Ubuntu, writes `/etc/hostname` root/root mode `0644`.
 - Updates `127.0.0.1` and `::1` entries in `/etc/hosts`.
 - On Debian-family systems, allows APT release-info label changes and ensures
   `tzdata` is installed.
 - On RedHat-family systems, ensures `tzdata` with the generic package module,
   although the main distribution gate prevents ordinary RedHat execution.
-- Applies `timezone` on Debian/RedHat unless `molecule_test` is true.
+- Applies `timezone` on Debian, RedHat, and Archlinux families unless
+  `molecule_test` is true.
 
 At the end, the role checks `/var/run/reboot-required` and invokes Ansible's
-`reboot` module when that file exists. The reboot uses a five-second connection
-timeout, 300-second reboot timeout, no pre-delay, 30-second post-delay, and
-`uptime` as its test command.
+`reboot` module when that file exists and `common_reboot_on_required` is true.
+The reboot uses a five-second connection timeout, 300-second reboot timeout,
+no pre-delay, 30-second post-delay, and `uptime` as its test command. Setting
+the variable to `false` disables only this inherited automatic reboot path; it
+does not disable a separate controlled-update playbook's own reboot policy.
 
 ## Tags
 
@@ -309,7 +326,8 @@ repositories, and cron entries. Important side effects include:
   management is enabled.
 - Generating a persistent SSH key when `~/.ssh/id_rsa` is missing.
 - Upgrading all APT packages on every supported Debian-family run.
-- Potentially rebooting when `/var/run/reboot-required` exists.
+- Potentially rebooting when `/var/run/reboot-required` exists and
+  `common_reboot_on_required` is true.
 - Removing APT-installed Python packages before pip installation when requested.
 - Writing downloaded artifacts under `/var/cache/wit/common/debs` and
   `/opt/appimages`.
@@ -320,10 +338,12 @@ The role has no cleanup path for those resources.
 
 ## Molecule and testing
 
-The default Molecule scenario runs the role on its supported Ubuntu/Debian test
-matrix, skips the DNS check, sets `molecule_test: true`, and verifies the
-supported distribution, basic packages, hostname, and optional power-off cron
-entry. The scenario lint configuration should be consulted before changing
+The default Molecule scenario runs the role on disposable Debian, Ubuntu, and
+Pop!_OS-shaped test instances, skips the DNS check, sets `molecule_test: true`,
+and verifies the supported distribution, basic packages, hostname, and optional
+power-off cron entry. Pop!_OS instances use Ubuntu container images with
+distribution facts overridden for fact-gate coverage; they are not full Pop!_OS
+systems. The scenario lint configuration should be consulted before changing
 YAML style.
 
 The role's Makefile and CI files may run `yamllint` and `ansible-lint`. Do not
@@ -331,8 +351,9 @@ run Molecule or any Ansible playbook for documentation-only changes.
 
 ## Limitations and known discrepancies
 
-- The role's support gate accepts Ubuntu/Pop!_OS 20/22/24 and Debian 12, while
-  the Galaxy metadata lists only Ubuntu Jammy and Noble.
+- The role's support gate accepts Ubuntu/Pop!_OS 20/22/24/26, Debian 12, and
+  the Archlinux-family entries in `vars/Archlinux.yml`, while the Galaxy
+  metadata lists only Ubuntu Jammy and Noble.
 - FreeBSD has an experimental `packages_pkgng.yml` task, but the main support
   gate rejects FreeBSD before that task can be reached; `tasks/main.yml` also
   references `packages_pgkgng.yml`, which does not match the repository filename.
@@ -345,7 +366,8 @@ run Molecule or any Ansible playbook for documentation-only changes.
 - `common_deb_verify_signature` verifies package signatures but the role does
   not document or configure trusted signing keys.
 - `settings_system.yml` always expects `hostname`, which has no role default.
-- The role can reboot the host automatically when reboot-required is present.
+- The role can reboot the host automatically when reboot-required is present
+  unless `common_reboot_on_required` is set to `false`.
 - The previous README contained generic template text and did not describe the
   active task graph or system-wide side effects.
 

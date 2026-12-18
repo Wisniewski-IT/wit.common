@@ -7,11 +7,12 @@
     tasks_from: checkhostip
   when: not (common_skip_dns_check | default(false))
 
-- name: Load per-os-family variables when present
+- name: Load per-platform variables when present
   ansible.builtin.include_vars: "{{ item }}"
   with_first_found:
     - files:
         - "{{ ansible_facts['os_family'] }}.yml"
+        - "{{ ansible_facts['distribution'] }}.yml"
       paths:
         - vars
       skip: true
@@ -19,8 +20,9 @@
 - name: Check if OS is supported by role
   ansible.builtin.fail:
     msg: >-
-      This role is only tested with Ubuntu/Pop!_OS (20/22/24/26) and
-      Debian 12.
+      This role is only tested with Ubuntu/Pop!_OS (20/22/24/26),
+      Debian 12, and distribution versions admitted by the loaded
+      os-family support matrix (including Archlinux/Omarchy shapes).
   when: >
     not (
       (
@@ -45,7 +47,9 @@
   ansible.builtin.apt:
     name: ansible
     state: present
-  when: install_ansible | bool
+  when:
+    - install_ansible | bool
+    - ansible_facts['os_family'] == 'Debian'
 
 - name: Include Unix DNS basics tasks
   ansible.builtin.include_tasks: dns_basics_unix.yml
